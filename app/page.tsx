@@ -41,9 +41,9 @@ export default function Home(){
   const [parking,setParking]=useState("Important");
   const [commitment,setCommitment]=useState("Full-time founder");
   const [funding,setFunding]=useState("Self-funded");
-  const [price,setPrice]=useState(industries.food.price);
-  const [variable,setVariable]=useState(industries.food.variable);
-  const [fixed,setFixed]=useState(industries.food.fixed);
+  const [price,setPrice]=useState<number>(industries.food.price);
+  const [variable,setVariable]=useState<number>(industries.food.variable);
+  const [fixed,setFixed]=useState<number>(industries.food.fixed);
   const [month,setMonth]=useState(1);
   const [active,setActive]=useState("Game plan");
 
