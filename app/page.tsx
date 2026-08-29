@@ -24,7 +24,7 @@ const geographies = {
 } as const;
 
 const allocationLabels = ["Build / equipment","Brand & launch","Legal & setup","Sales tests","Cash reserve"];
-const colors = ["#18392b","#3e7158","#79a087","#d39c4a","#e8dcc6"];
+const colors = ["#0b3b8f","#2563eb","#60a5fa","#22d3ee","#dbeafe"];
 
 const money = (n:number) => new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:0}).format(n);
 
