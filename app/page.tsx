@@ -1,103 +1,93 @@
 "use client";
-/* eslint-disable jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions, jsx-a11y/no-noninteractive-element-interactions */
 
 import { useMemo, useState } from "react";
 
-type Nav = "Overview" | "Finance" | "Revenue" | "Customers" | "Operations" | "Planning" | "Data";
+type IndustryKey = "consulting" | "food" | "ecommerce" | "home" | "beauty" | "saas";
 
-const metrics = [
-  { label: "Revenue", value: "$428.5K", change: "+8.7%", note: "vs last month", tone: "up", target: "97% of target", spark: [35,42,40,48,51,56,63,69] },
-  { label: "Gross margin", value: "41.2%", change: "−2.3 pts", note: "vs last month", tone: "down", target: "Target 43.0%", spark: [70,72,68,66,63,61,58,56] },
-  { label: "Net profit", value: "$42.8K", change: "+4.1%", note: "vs last month", tone: "up", target: "10.0% margin", spark: [39,37,45,42,48,51,50,55] },
-  { label: "Cash balance", value: "$521.2K", change: "+$11.2K", note: "net change", tone: "up", target: "5.8 mo coverage", spark: [52,48,55,58,54,60,63,65] },
-];
+const industries = {
+  consulting: { name:"Consulting & professional services", model:"Service", icon:"CS", price:2500, variable:375, fixed:4200, target:20000, margin:85, runway:6, label:"client engagements", offer:"Strategy Sprint", second:"Monthly Advisory", secondPrice:1800, channel:"Founder-led outreach + referrals", allocation:[26,12,10,10,42], terms:["Billable utilization","Retainer","Scope of work","Client concentration"], milestones:["Interview 15 ideal clients","Sell 3 paid discovery sprints","Convert 2 clients to retainers","Build a referral engine"] },
+  food: { name:"Food & beverage", model:"Brick & mortar", icon:"FB", price:18, variable:6.8, fixed:14800, target:42000, margin:62, runway:4, label:"orders", offer:"Core Order", second:"Catering Package", secondPrice:480, channel:"Local discovery + repeat visits", allocation:[34,18,16,8,24], terms:["Prime cost","Average ticket","Food cost %","Table / order turns"], milestones:["Validate menu with 50 paid orders","Secure permits and commissary","Reach 35 daily orders","Build 25% repeat-customer rate"] },
+  ecommerce: { name:"E-commerce & retail", model:"Online", icon:"EC", price:74, variable:31, fixed:7600, target:30000, margin:58, runway:5, label:"orders", offer:"Hero Product", second:"Premium Bundle", secondPrice:129, channel:"Content + paid acquisition", allocation:[38,20,12,15,15], terms:["Average order value","Landed cost","Inventory turns","ROAS"], milestones:["Test 3 offers before bulk inventory","Reach 100 paid orders","Prove CAC below $24","Build 20% returning-customer revenue"] },
+  home: { name:"Home & field services", model:"Local service", icon:"HS", price:320, variable:96, fixed:9800, target:32000, margin:70, runway:5, label:"jobs", offer:"Standard Service", second:"Annual Care Plan", secondPrice:540, channel:"Local search + partnerships", allocation:[32,16,14,12,26], terms:["Job costing","Route density","Callback rate","Technician utilization"], milestones:["Complete licensing and insurance","Book first 20 jobs","Reach 4.7+ review score","Launch recurring care plan"] },
+  beauty: { name:"Beauty, wellness & personal care", model:"Appointment", icon:"BW", price:125, variable:24, fixed:10500, target:26000, margin:81, runway:5, label:"appointments", offer:"Signature Session", second:"Monthly Membership", secondPrice:169, channel:"Local social + referrals", allocation:[25,20,14,10,31], terms:["Chair / room utilization","Rebooking rate","Retail attachment","No-show rate"], milestones:["Pre-book 25 founding clients","Open with 40% calendar utilization","Reach 60% rebooking","Launch membership offer"] },
+  saas: { name:"Software & digital product", model:"Subscription", icon:"SA", price:79, variable:12, fixed:16500, target:39500, margin:85, runway:9, label:"subscriptions", offer:"Pro Subscription", second:"Team Plan", secondPrice:249, channel:"Product-led + founder sales", allocation:[46,12,8,14,20], terms:["MRR","Activation","Logo churn","LTV:CAC"], milestones:["Interview 25 target users","Ship concierge MVP","Reach 20 paying accounts","Prove 90-day retention"] },
+} as const;
 
-const monthlyRevenue = [268, 284, 301, 297, 325, 343, 338, 365, 382, 390, 394, 428];
+const allocationLabels = ["Build / equipment","Brand & launch","Legal & setup","Sales tests","Cash reserve"];
+const colors = ["#18392b","#3e7158","#79a087","#d39c4a","#e8dcc6"];
 
-function TinySpark({ values }: { values: number[] }) {
-  const max = Math.max(...values);
-  return <div className="spark" aria-label={`Trend from ${values[0]} to ${values.at(-1)}`}>
-    {values.map((v, i) => <i key={i} style={{ height: `${Math.max(14, (v / max) * 100)}%` }} />)}
-  </div>;
-}
+const money = (n:number) => new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:0}).format(n);
 
-function Chart({ values, forecast = false }: { values: number[]; forecast?: boolean }) {
-  const max = Math.max(...values) * 1.12;
-  return <div className="chart" aria-label="Monthly revenue increased from $268K to $428K over the last twelve months">
-    <div className="axis"><span>$450K</span><span>$300K</span><span>$150K</span><span>$0</span></div>
-    <div className="columns">
-      {values.map((v, i) => <div className="column-wrap" key={i}><div className={`column ${forecast && i > 8 ? "forecast" : ""}`} style={{ height: `${(v/max)*100}%` }}><b>{i === values.length-1 ? `$${v}K` : ""}</b></div><span>{["Sep","Oct","Nov","Dec","Jan","Feb","Mar","Apr","May","Jun","Jul","Aug"][i]}</span></div>)}
-    </div>
-  </div>;
-}
+export default function Home(){
+  const [built,setBuilt]=useState(false);
+  const [idea,setIdea]=useState("A premium mobile coffee and breakfast concept for busy office districts");
+  const [industry,setIndustry]=useState<IndustryKey>("food");
+  const [investment,setInvestment]=useState(75000);
+  const [location,setLocation]=useState("New York, NY");
+  const [commitment,setCommitment]=useState("Full-time founder");
+  const [funding,setFunding]=useState("Self-funded");
+  const [price,setPrice]=useState(industries.food.price);
+  const [variable,setVariable]=useState(industries.food.variable);
+  const [fixed,setFixed]=useState(industries.food.fixed);
+  const [month,setMonth]=useState(1);
+  const [active,setActive]=useState("Game plan");
 
-export default function Home() {
-  const [nav, setNav] = useState<Nav>("Overview");
-  const [period, setPeriod] = useState("August 2026");
-  const [advisorOpen, setAdvisorOpen] = useState(false);
-  const [formulaOpen, setFormulaOpen] = useState(false);
-  const [scenarioOpen, setScenarioOpen] = useState(false);
-  const [revenueShift, setRevenueShift] = useState(-15);
-  const [payrollShift, setPayrollShift] = useState(8);
-  const [question, setQuestion] = useState("Can we afford to hire another account manager?");
-  const [answer, setAnswer] = useState(false);
+  const preset=industries[industry];
+  function chooseIndustry(key:IndustryKey){setIndustry(key);setPrice(industries[key].price);setVariable(industries[key].variable);setFixed(industries[key].fixed)}
+  const calc=useMemo(()=>{
+    const contribution=Math.max(1,price-variable);
+    const breakEven=Math.ceil(fixed/contribution);
+    const breakEvenSales=breakEven*price;
+    const targetUnits=Math.ceil(preset.target/price);
+    const profit=preset.target-targetUnits*variable-fixed;
+    const annual=preset.target*12;
+    const runway=investment/(fixed+Math.max(0,targetUnits*variable*.25));
+    return {contribution,breakEven,breakEvenSales,targetUnits,profit,annual,runway};
+  },[price,variable,fixed,preset,investment]);
+  const ramp=[.12,.20,.31,.44,.58,.72,.84,.93,1,1.05,1.1,1.15].map(x=>Math.round(preset.target*x));
 
-  const scenario = useMemo(() => {
-    const revenue = 428500 * 12 * (1 + revenueShift/100);
-    const payroll = 115000 * 12 * (1 + payrollShift/100);
-    const profit = revenue * .412 - payroll - 495000;
-    return { revenue, profit, margin: profit/revenue*100, runway: Math.max(2.1, 5.8 + revenueShift*.09 - payrollShift*.035) };
-  }, [revenueShift, payrollShift]);
-
-  const showPlaceholder = nav !== "Overview";
-
-  return <main className="app-shell">
-    <aside className="sidebar">
-      <div className="brand"><span>C</span><strong>Clarity</strong></div>
-      <div className="workspace"><div className="avatar">NS</div><div><strong>Northstar Studio</strong><span>Demo workspace</span></div><button aria-label="Switch workspace">⌄</button></div>
-      <nav aria-label="Primary navigation">
-        {["Overview","Finance","Revenue","Customers","Operations","Planning","Data"].map((item) => <button key={item} className={nav === item ? "active" : ""} onClick={() => setNav(item as Nav)}><span className="nav-icon">{item.slice(0,1)}</span>{item}{item === "Data" && <em>3</em>}</button>)}
-      </nav>
-      <div className="side-bottom"><button><span className="nav-icon">?</span>Help center</button><button><span className="nav-icon">⚙</span>Settings</button><div className="user"><div className="avatar pale">LM</div><div><strong>Lena Morgan</strong><span>Owner</span></div><button aria-label="User menu">•••</button></div></div>
-    </aside>
-
-    <section className="main-stage">
-      <header className="topbar"><div className="crumb">Northstar Studio <span>/</span> {nav}</div><div className="top-actions"><button className="search">⌕ <span>Search anything</span><kbd>⌘ K</kbd></button><button className="icon-btn" aria-label="Notifications">♢<i /></button><button className="ask" onClick={() => setAdvisorOpen(true)}>✦ Ask Clarity</button></div></header>
-
-      {showPlaceholder ? <div className="placeholder">
-        <span className="overline">{nav} workspace</span><h1>{nav} intelligence</h1><p>This prototype keeps the executive decision loop primary. The full blueprint defines the governed {nav.toLowerCase()} module and its source-backed drill-downs.</p><button onClick={() => setNav("Overview")}>Return to command center</button>
-      </div> : <div className="content">
-        <div className="demo-banner"><strong>DEMO DATA</strong><span>Illustrative Northstar Studio dataset · not connected to a production source</span><button>View data notes</button></div>
-        <div className="page-head"><div><p className="kicker">SATURDAY, AUGUST 29</p><h1>Good morning, Lena.</h1><p>Your business is healthy, with <strong>three items</strong> requiring attention.</p></div><div className="filters"><button className="filter">All locations⌄</button><select value={period} onChange={e => setPeriod(e.target.value)} aria-label="Reporting period"><option>August 2026</option><option>July 2026</option><option>Q3 2026</option></select><button className="more" aria-label="More options">•••</button></div></div>
-
-        <section className="brief card"><div className="brief-main"><div className="section-label"><span className="signal">✦</span><div><b>MANAGEMENT BRIEF</b><small>Generated from your latest data</small></div></div><p>Revenue increased <strong>8.7%</strong> this month, led by Strategy Retainers and three new enterprise accounts. Gross margin declined <strong>2.3 points</strong> as contractor costs grew faster than revenue. Cash remains healthy, though receivables over 60 days rose <strong>21%</strong>.</p><div className="brief-links"><button>View full analysis →</button><span>Updated 8 min ago</span></div></div><div className="focus"><b>RECOMMENDED FOCUS</b><ol><li><span>1</span><div>Collect overdue receivables<small>$36.2K potential cash impact</small></div></li><li><span>2</span><div>Review contractor utilization<small>Costs up 18% vs revenue +9%</small></div></li><li><span>3</span><div>Investigate Service Line B margin<small>Down 9 points since May</small></div></li></ol></div></section>
-
-        <div className="summary-row">
-          <section className="health card"><div className="card-head"><div><span className="overline">BUSINESS HEALTH</span><h2>82 <small>/ 100</small></h2></div><span className="healthy">● Healthy</span></div><div className="health-grid">{[["Revenue",91],["Profitability",76],["Cash & liquidity",88],["Customers",83],["Operations",74],["Risk",79]].map(([label,val]) => <div key={label as string}><span>{label}</span><div><i style={{width:`${val}%`}} /></div><b>{val}</b></div>)}</div><button className="text-btn">How this score works →</button></section>
-          <section className="outlook card"><div className="card-head"><div><span className="overline">30-DAY OUTLOOK</span><h3>Revenue forecast</h3></div><span className="confidence">76% confidence</span></div><div className="forecast-value"><strong>$445K–$472K</strong><span>Expected next month</span></div><div className="range"><i /><b style={{left:"48%"}} /><em style={{left:"65%"}} /></div><div className="range-label"><span>$410K</span><strong>Base $458K</strong><span>$490K</span></div><p>Seasonal trend with a ±$13K prediction interval.</p><button className="text-btn">View forecast & method →</button></section>
-        </div>
-
-        <section className="metrics-grid">{metrics.map((m) => <article className="metric card" key={m.label}><div className="metric-label"><span>{m.label}</span><button onClick={() => setFormulaOpen(true)} aria-label={`Explain ${m.label}`}>ⓘ</button></div><strong>{m.value}</strong><div className="metric-bottom"><div><b className={m.tone}>{m.change}</b><span>{m.note}</span><small>{m.target}</small></div><TinySpark values={m.spark}/></div></article>)}</section>
-
-        <div className="analysis-grid">
-          <section className="performance card"><div className="card-head"><div><span className="overline">PERFORMANCE</span><h3>Revenue & profit trend</h3></div><div className="legend"><span><i className="rev"/>Revenue</span><span><i className="profit"/>Net profit</span><button>12 months⌄</button></div></div><Chart values={monthlyRevenue}/><div className="chart-note"><span>↗</span><p><strong>Revenue is 13% above the 12-month average.</strong><br/>Profit growth is lagging revenue growth by 4.6 points.</p><button>Explore drivers →</button></div></section>
-          <section className="attention card"><div className="card-head"><div><span className="overline">NEEDS ATTENTION</span><h3>Material risks & actions</h3></div><button>View all 7</button></div><div className="issues">
-            <article><span className="severity high">HIGH</span><div><h4>Overdue receivables</h4><p>7 invoices are more than 60 days overdue.</p><div><strong>$36.2K</strong><small>potential cash impact</small></div><button>Review invoices →</button></div></article>
-            <article><span className="severity medium">MED</span><div><h4>Margin compression</h4><p>Service Line B margin fell from 38% to 29%.</p><div><strong>−9 pts</strong><small>since May 2026</small></div><button>Diagnose margin →</button></div></article>
-            <article><span className="severity medium">MED</span><div><h4>Customer concentration</h4><p>Acme Holdings now represents 18% of revenue.</p><div><strong>18%</strong><small>of monthly revenue</small></div><button>View customers →</button></div></article>
-          </div></section>
-        </div>
-
-        <section className="drivers card"><div className="card-head"><div><span className="overline">WHAT CHANGED</span><h3>Revenue bridge · July to August</h3></div><button>View revenue analysis →</button></div><div className="bridge">{[["July revenue",390,"base"],["New customers",42,"positive"],["Expansion",18,"positive"],["Price",9,"positive"],["Lost customers",-21,"negative"],["Lower usage",-10,"negative"],["August revenue",428,"total"]].map(([label,value,tone]) => <div className="bridge-item" key={label as string}><strong>{Number(value)>0 && tone!=="base" && tone!=="total"?"+":""}${Math.abs(Number(value))}K</strong><div className={tone as string} style={{height: tone === "base" || tone === "total" ? "92px" : `${25+Math.abs(Number(value))*1.4}px`}}/><span>{label}</span></div>)}</div><p className="takeaway"><span>↗</span><strong>New customer revenue accounted for 72% of gross growth.</strong> Three enterprise wins more than offset two churned accounts.</p></section>
-      </div>}
+  if(!built) return <main className="landing">
+    <header className="landing-nav"><div className="brand"><span>V</span><b>VenturePath</b></div><div className="nav-note">From idea to investable plan</div><button className="quiet">Sign in</button></header>
+    <section className="hero">
+      <div className="hero-copy"><div className="eyebrow">BUSINESS LAUNCH INTELLIGENCE</div><h1>Turn your idea into a business <em>worth betting on.</em></h1><p>Tell us what you want to build. We’ll shape the economics, milestones, sales targets, and funding story into a practical launch path.</p><div className="proof"><span><b>01</b> Define the idea</span><span><b>02</b> Pressure-test the numbers</span><span><b>03</b> Build the path</span></div><blockquote>“Know your numbers. Know your customer. Know exactly what you’re asking for.”<small>— The investor mindset</small></blockquote></div>
+      <form className="intake" onSubmit={e=>{e.preventDefault();setBuilt(true)}}><div className="intake-head"><span>01 / 04</span><div><b>Build your venture profile</b><small>About 2 minutes · editable anytime</small></div></div>
+        <label className="idea-label">What’s the business idea?<textarea value={idea} onChange={e=>setIdea(e.target.value)} rows={3}/><small>One sentence is enough. Focus on who it serves and what it delivers.</small></label>
+        <fieldset><legend>Choose the closest industry</legend><div className="industry-grid">{Object.entries(industries).map(([key,item])=><button type="button" className={industry===key?"selected":""} key={key} onClick={()=>chooseIndustry(key as IndustryKey)}><span>{item.icon}</span>{item.name}</button>)}</div></fieldset>
+        <div className="input-row"><label>Starting investment<div className="money-input"><span>$</span><input type="number" min="1000" step="1000" value={investment} onChange={e=>setInvestment(Number(e.target.value))}/></div></label><label>Launch market<input value={location} onChange={e=>setLocation(e.target.value)}/></label></div>
+        <div className="input-row"><label>Founder commitment<select value={commitment} onChange={e=>setCommitment(e.target.value)}><option>Full-time founder</option><option>Starting part-time</option><option>Team of 2+</option></select></label><label>Funding approach<select value={funding} onChange={e=>setFunding(e.target.value)}><option>Self-funded</option><option>Seeking a loan</option><option>Seeking investors</option><option>Not sure yet</option></select></label></div>
+        <div className="assumption-note"><b>Planning mode</b><p>Industry defaults create a starting hypothesis—not a promise. You’ll see and edit every assumption.</p></div><button className="build" type="submit">Build my business game plan <span>→</span></button>
+      </form>
     </section>
-
-    <button className="scenario-fab" onClick={() => setScenarioOpen(true)}>⌁ <span>What-if lab</span></button>
-
-    {formulaOpen && <div className="overlay" onClick={() => setFormulaOpen(false)}><aside className="drawer formula-drawer" onClick={e => e.stopPropagation()}><button className="close" onClick={() => setFormulaOpen(false)}>×</button><span className="overline">METRIC DEFINITION</span><h2>Gross margin</h2><p className="definition">The share of revenue remaining after direct costs of delivering products and services.</p><div className="equation"><span>Gross profit</span><b>÷</b><span>Revenue</span><b>=</b><strong>41.2%</strong></div><div className="calculation"><div><span>Revenue</span><strong>$428,500</strong></div><div><span>Cost of services</span><strong>−$252,100</strong></div><div><span>Gross profit</span><strong>$176,400</strong></div></div><div className="lineage"><b>SOURCE LINEAGE</b><p>QuickBooks Online · Accounts 4000–4999 and 5000–5999</p><span>Period: August 1–29, 2026</span><span>Last synced: 8 minutes ago</span><span>Reconciliation difference: $0</span></div><button className="primary">Open metric details</button></aside></div>}
-
-    {advisorOpen && <div className="overlay" onClick={() => setAdvisorOpen(false)}><aside className="drawer advisor" onClick={e => e.stopPropagation()}><button className="close" onClick={() => setAdvisorOpen(false)}>×</button><div className="advisor-title"><span>✦</span><div><h2>Ask Clarity</h2><p>Answers grounded in your business data</p></div></div><div className="suggestions"><button onClick={() => {setQuestion("Why did profit fall last month?");setAnswer(false)}}>Why did profit fall?</button><button onClick={() => {setQuestion("Can we afford to hire another account manager?");setAnswer(false)}}>Can we afford to hire?</button><button onClick={() => {setQuestion("What are our biggest risks?");setAnswer(false)}}>What are our biggest risks?</button></div><div className="question-box"><textarea value={question} onChange={e => {setQuestion(e.target.value);setAnswer(false)}}/><button onClick={() => setAnswer(true)}>Ask →</button></div>{answer ? <div className="ai-answer"><span className="claim calculated">CALCULATED</span><h3>Yes—with conditions.</h3><p>A $95K account manager would reduce projected year-end cash by approximately <strong>$112K</strong> while preserving an estimated <strong>5.1 months</strong> of operating-expense coverage.</p><div className="evidence"><b>EVIDENCE</b><span>Current cash: $521.2K</span><span>Monthly operating expense: $89.9K</span><span>Fully loaded monthly hire cost: $9.3K</span></div><div className="assumption"><b>ASSUMPTION</b><p>The hire starts October 1 and produces no incremental revenue during a 90-day ramp.</p></div><footer><span>Confidence: <strong>Moderate</strong></span><button onClick={() => {setAdvisorOpen(false);setScenarioOpen(true)}}>Model this decision →</button></footer></div> : <div className="advisor-empty"><span>✦</span><h3>Ask a management question</h3><p>I’ll show the conclusion, evidence, calculations, assumptions, and confidence.</p></div>}<p className="ai-footnote">Clarity can make mistakes. Verify important financial decisions.</p></aside></div>}
-
-    {scenarioOpen && <div className="overlay" onClick={() => setScenarioOpen(false)}><aside className="drawer scenario" onClick={e => e.stopPropagation()}><button className="close" onClick={() => setScenarioOpen(false)}>×</button><span className="overline">WHAT-IF LAB</span><h2>Downside resilience</h2><p>Adjust assumptions to see a deterministic 12-month impact. Actuals are never changed.</p><label>Revenue change <strong>{revenueShift}%</strong><input type="range" min="-30" max="20" value={revenueShift} onChange={e => setRevenueShift(Number(e.target.value))}/></label><label>Payroll change <strong>+{payrollShift}%</strong><input type="range" min="0" max="25" value={payrollShift} onChange={e => setPayrollShift(Number(e.target.value))}/></label><div className="scenario-results"><div><span>Projected revenue</span><strong>${(scenario.revenue/1e6).toFixed(2)}M</strong></div><div><span>Projected profit</span><strong className={scenario.profit<0?"negative-text":""}>${Math.round(scenario.profit/1000)}K</strong></div><div><span>Net margin</span><strong>{scenario.margin.toFixed(1)}%</strong></div><div><span>Cash runway</span><strong>{scenario.runway.toFixed(1)} mo</strong></div></div><div className="assumption"><b>MODEL NOTE</b><p>Uses the current gross-margin rate and operating-cost baseline. Excludes financing, tax timing, and working-capital changes.</p></div><button className="primary">Save scenario</button></aside></div>}
+    <footer className="landing-foot"><span>Planning framework informed by SBA startup and break-even guidance.</span><a href="https://www.sba.gov/counseling/plan-your-business/" target="_blank" rel="noreferrer">Methodology & sources ↗</a></footer>
   </main>;
+
+  return <main className="product">
+    <aside className="side"><div className="brand inverse"><span>V</span><b>VenturePath</b></div><div className="venture"><span>{preset.icon}</span><div><b>{idea.split(" ").slice(0,3).join(" ")}</b><small>{preset.name}</small></div><button>⌄</button></div><nav>{["Game plan","Economics","Offer & pricing","Go-to-market","Launch path","Pitch room"].map((x,i)=><button className={active===x?"active":""} key={x} onClick={()=>setActive(x)}><span>0{i+1}</span>{x}</button>)}</nav><div className="side-lower"><div className="readiness"><span>VENTURE READINESS</span><div><b>68</b><small>/ 100</small></div><i><em style={{width:"68%"}}/></i><p>Promising concept. Unit economics need validation.</p></div><button onClick={()=>setBuilt(false)}>← Edit venture inputs</button></div></aside>
+    <section className="workspace-main"><header className="top"><div><span className="crumb">My ventures /</span> Launch game plan</div><div><button className="outline">Share with advisor</button><button className="primary">Export investor brief</button><span className="avatar">LM</span></div></header>
+      <div className="workspace-body">
+        <div className="demo"><b>PLANNING ESTIMATE</b> Numbers below are editable assumptions for decision support—not forecasts or guarantees.<button>How estimates work</button></div>
+        <div className="title-row"><div><span className="eyebrow">YOUR BUSINESS GAME PLAN</span><h1>{idea}</h1><p>{preset.name} · {location} · {commitment} · {funding}</p></div><div className="ask-box"><span>Starting capital</span><b>{money(investment)}</b><small>Founder input</small></div></div>
+
+        {active!=="Game plan"&&<section className="module-intro"><span className="eyebrow">{active.toUpperCase()}</span><h2>{active} workbench</h2><p>This section is connected to the same editable economics. Use the Game plan for the complete founder view.</p><button onClick={()=>setActive("Game plan")}>Return to game plan</button></section>}
+        {active==="Game plan"&&<>
+        <section className="thesis panel"><div className="section-title"><div><span className="eyebrow">THE INVESTMENT THESIS</span><h2>Your business in investor language</h2></div><span className="tag">DRAFT 01</span></div><div className="thesis-grid"><div><small>THE CUSTOMER</small><b>Time-conscious local buyers</b><p>People in {location} seeking a convenient, credible {preset.model.toLowerCase()} experience.</p></div><div><small>THE PROBLEM</small><b>Current options waste time or compromise quality</b><p>Your validation task is to prove this pain is frequent and worth paying to solve.</p></div><div><small>THE SOLUTION</small><b>{idea}</b><p>A focused first offer before expanding the product line.</p></div><div><small>THE MONEY ENGINE</small><b>{money(price)} average sale · {Math.round((price-variable)/price*100)}% contribution margin</b><p>{preset.channel} drives initial demand.</p></div></div></section>
+
+        <div className="kpi-row"><article><span>Monthly break-even</span><b>{money(calc.breakEvenSales)}</b><small>{calc.breakEven.toLocaleString()} {preset.label}</small></article><article><span>Base sales target</span><b>{money(preset.target)}</b><small>{calc.targetUnits.toLocaleString()} {preset.label} / month</small></article><article><span>Target operating profit</span><b>{money(calc.profit)}</b><small>{(calc.profit/preset.target*100).toFixed(1)}% operating margin</small></article><article><span>Capital coverage</span><b>{calc.runway.toFixed(1)} mo</b><small>before target sales support</small></article></div>
+
+        <div className="two-col"><section className="panel capital"><div className="section-title"><div><span className="eyebrow">USE OF FUNDS</span><h2>Put every dollar to work</h2></div><button>Edit allocation</button></div><div className="donut-wrap"><div className="donut" style={{background:`conic-gradient(${preset.allocation.map((v,i)=>`${colors[i]} ${preset.allocation.slice(0,i).reduce((a,b)=>a+b,0)}% ${preset.allocation.slice(0,i+1).reduce((a,b)=>a+b,0)}%`).join(",")})`}}><div><b>{money(investment)}</b><span>startup capital</span></div></div><div className="allocation">{preset.allocation.map((v,i)=><div key={i}><i style={{background:colors[i]}}/><span>{allocationLabels[i]}</span><b>{money(investment*v/100)}</b><small>{v}%</small></div>)}</div></div><p className="insight"><span>!</span><b>Founder check:</b> The plan protects {preset.allocation[4]}% as reserve. Avoid spending runway on polished branding before demand is proven.</p></section>
+          <section className="panel unit"><div className="section-title"><div><span className="eyebrow">UNIT ECONOMICS</span><h2>Does each sale make money?</h2></div><span className="status">INVESTABLE LOGIC</span></div><div className="unit-flow"><div><span>Average selling price</span><label>$<input value={price} type="number" onChange={e=>setPrice(Number(e.target.value))}/></label></div><b>−</b><div><span>Variable cost / sale</span><label>$<input value={variable} type="number" onChange={e=>setVariable(Number(e.target.value))}/></label></div><b>=</b><div className="answer"><span>Contribution / sale</span><strong>{money(calc.contribution)}</strong></div></div><div className="margin-bar"><div><span>CONTRIBUTION MARGIN</span><b>{Math.round(calc.contribution/price*100)}%</b></div><i><em style={{width:`${Math.min(100,calc.contribution/price*100)}%`}}/></i><small>Your editable model · industry planning starting point: ~{preset.margin}%</small></div><div className="fixed"><span>Monthly fixed operating costs</span><label>$<input value={fixed} type="number" onChange={e=>setFixed(Number(e.target.value))}/></label></div><p className="formula">Break-even = Fixed costs ÷ (Price − variable cost) = <b>{calc.breakEven.toLocaleString()} {preset.label}</b></p></section></div>
+
+        <section className="panel ramp"><div className="section-title"><div><span className="eyebrow">THE SALES CLIMB</span><h2>Your first-year revenue path</h2></div><div className="scenario-tabs"><button className="active">Base case</button><button>Conservative</button><button>Upside</button></div></div><div className="ramp-chart"><div className="y-axis"><span>{money(preset.target)}</span><span>{money(preset.target/2)}</span><span>$0</span></div><div className="bars">{ramp.map((v,i)=><button onClick={()=>setMonth(i+1)} className={month===i+1?"chosen":""} key={i}><span>{money(v)}</span><i style={{height:`${v/(preset.target*1.15)*100}%`}}/><small>M{i+1}</small></button>)}</div><div className="be-line" style={{bottom:`${Math.min(86,calc.breakEvenSales/(preset.target*1.15)*100)+22}%`}}><span>BREAK-EVEN {money(calc.breakEvenSales)}</span></div></div><div className="chart-foot"><div><span>YEAR 1 SALES</span><b>{money(ramp.reduce((a,b)=>a+b,0))}</b></div><div><span>EXIT MONTHLY RUN RATE</span><b>{money(ramp[11])}</b></div><div><span>ESTIMATED BREAK-EVEN MONTH</span><b>Month {Math.max(1,ramp.findIndex(x=>x>=calc.breakEvenSales)+1)}</b></div><p><span>Selected M{month}</span> Target {money(ramp[month-1])} · {Math.ceil(ramp[month-1]/price)} {preset.label}</p></div></section>
+
+        <div className="two-col lower"><section className="panel offers"><div className="section-title"><div><span className="eyebrow">OFFER LADDER</span><h2>What you sell first</h2></div><button>+ Add offer</button></div><article><span className="offer-num">01</span><div><b>{preset.offer}</b><small>Core acquisition offer</small></div><strong>{money(price)}</strong><em>Launch first</em></article><article><span className="offer-num">02</span><div><b>{preset.second}</b><small>Higher-value / recurring offer</small></div><strong>{money(preset.secondPrice)}</strong><em>After validation</em></article><div className="mix"><span>Suggested revenue mix</span><div><i style={{width:"72%"}}/><em style={{width:"28%"}}/></div><small>72% core · 28% expansion</small></div></section>
+          <section className="panel shark"><div className="section-title"><div><span className="eyebrow">THE SHARK VIEW</span><h2>Would an investor lean in?</h2></div><b className="score">68</b></div>{[["Problem clarity",82],["Unit economics",76],["Market evidence",42],["Founder-market fit",74],["Go-to-market proof",38]].map(([x,v])=><div className="score-row" key={x as string}><span>{x}</span><i><em style={{width:`${v}%`}}/></i><b>{v}</b></div>)}<div className="verdict"><b>THE VERDICT</b><p>Interesting economics, but the business is not investor-ready until customers prove demand. Your next currency is evidence—not a bigger deck.</p></div></section></div>
+
+        <section className="panel roadmap"><div className="section-title"><div><span className="eyebrow">90-DAY LAUNCH PATH</span><h2>From concept to traction</h2></div><button>View full checklist</button></div><div className="roadmap-grid">{preset.milestones.map((x,i)=><article key={x}><span>0{i+1}</span><small>{["DAYS 1–14","DAYS 15–30","DAYS 31–60","DAYS 61–90"][i]}</small><h3>{x}</h3><p>{["Evidence before expense. Document the customer language you hear.","Charge real money; compliments are not market validation.","Track conversion, contribution, and delivery quality every week.","Scale only the channel and offer with measured traction."][i]}</p><div><i/><b>{i===0?"Ready to start":"Locked by prior milestone"}</b></div></article>)}</div></section>
+
+        <section className="terms"><div><span className="eyebrow">KNOW THE LANGUAGE</span><h2>Terms that matter in {preset.name}</h2></div>{preset.terms.map(x=><button key={x}>{x}<span>＋</span></button>)}</section>
+        </>}
+        <footer className="sources"><b>PLANNING SOURCES</b><p>Break-even formula and startup-cost structure follow U.S. Small Business Administration guidance. Industry and market research should be refined with Census NAICS/SUSB data and local primary research. Labor assumptions should use current BLS compensation data. All model values remain founder-editable.</p><div><a href="https://www.sba.gov/counseling/plan-your-business/" target="_blank" rel="noreferrer">SBA planning guidance ↗</a><a href="https://www.census.gov/econ/overview/susb.html" target="_blank" rel="noreferrer">Census SUSB ↗</a><a href="https://www.bls.gov/ecec/home.htm" target="_blank" rel="noreferrer">BLS compensation ↗</a></div></footer>
+      </div>
+    </section>
+  </main>
 }

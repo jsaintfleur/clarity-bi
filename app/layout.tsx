@@ -6,8 +6,8 @@ const sans = Geist({ variable: "--font-sans", subsets: ["latin"] });
 const mono = Geist_Mono({ variable: "--font-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Clarity BI — Business Decision Intelligence",
-  description: "Turn fragmented business data into clear decisions.",
+  title: "VenturePath — From Business Idea to Launch Plan",
+  description: "Turn your small-business idea into an industry-informed launch plan, unit economics, sales targets, and an investor-ready path.",
   icons: { icon: "/favicon.svg" },
 };
 
