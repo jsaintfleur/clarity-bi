@@ -42,7 +42,10 @@ function Kpi({ label, value, sub, tip, tone }: {
   );
 }
 
-export default function FinancialModel({ base }: { base: Omit<ModelInputs, "scenario" | "horizon"> }) {
+export default function FinancialModel({ base, fundingApproach }: {
+  base: Omit<ModelInputs, "scenario" | "horizon">;
+  fundingApproach: string;
+}) {
   const [scenario, setScenario] = useState<ScenarioKey>("base");
   const [horizon, setHorizon] = useState(12);
   const [metric, setMetric] = useState<"revenue" | "cash" | "ebitda">("revenue");
@@ -53,6 +56,16 @@ export default function FinancialModel({ base }: { base: Omit<ModelInputs, "scen
     .map(k => buildModel({ ...base, scenario: k, horizon })), [base, horizon]);
   const levers = useMemo(() => sensitivity(input), [input]);
   const score = useMemo(() => readiness(m), [m]);
+  const topLever = levers[0];
+  const capitalAction = m.fundingGap <= 0
+    ? "No additional capital is required by the current cash curve. Preserve the modeled reserve."
+    : fundingApproach === "Seeking a loan"
+      ? `Test a ${fmtMoney(m.fundingGap)} facility in the debt-capacity module before treating it as financeable.`
+      : fundingApproach === "Seeking investors"
+        ? `Size the equity ask at ${fmtMoney(m.fundingGap)} to cover the modeled trough and one month of fixed-cost buffer.`
+        : fundingApproach === "Self-funded"
+          ? `The plan is ${fmtMoney(m.fundingGap)} short. Add founder capital or reduce launch commitments before proceeding.`
+          : `The model identifies a ${fmtMoney(m.fundingGap)} gap. Compare debt service and dilution before choosing a source.`;
 
   const labels = m.months.map(x => "M" + x.m);
   const last = m.months[Math.min(11, m.months.length - 1)];
@@ -253,6 +266,42 @@ export default function FinancialModel({ base }: { base: Omit<ModelInputs, "scen
         <p className="vp-note"><b>Founder-market fit and market evidence are not scored.</b> Nothing in the intake
           measures either, so this model has no basis for a number — and a score with no input behind it reads as an
           assessment the product has not actually made.</p>
+      </section>
+
+      <section className="vp-panel">
+        <div className="vp-phead"><div><h3>Unit economics waterfall</h3>
+          <p>The model knows total variable cost, but the intake does not yet collect separate COGS, fees and direct labour.</p></div>
+          <span className="vp-chip">Partial detail</span></div>
+        <div className="vp-waterfall">
+          <div><span>Selling price</span><b>{fmtMoney(m.price, 2)}</b></div>
+          <i>−</i><div><span>Total variable cost</span><b>{fmtMoney(m.varUnit, 2)}</b></div>
+          <i>=</i><div className="vp-waterfall-result"><span>Contribution</span><b>{fmtMoney(m.contribution, 2)}</b></div>
+        </div>
+        <p className="vp-note">COGS, payment fees and direct labour remain closed until the founder supplies that split. The model does not invent a decomposition for the {fmtMoney(m.varUnit, 2)} aggregate.</p>
+      </section>
+
+      <section className="vp-panel">
+        <div className="vp-phead"><div><h3>Founder decision panel</h3>
+          <p>Every recommendation below is tied to the active scenario and sensitivity run.</p></div></div>
+        <div className="vp-decision-grid">
+          <article><span>What we see</span><b>{m.y1Ebitda >= 0 ? "Positive year-one EBITDA" : "Year-one operating loss"}</b><p>{fmtMoney(m.y1Ebitda)} EBITDA with {m.runway} month{m.runway === 1 ? "" : "s"} of runway.</p></article>
+          <article><span>Strongest lever</span><b>{topLever.label}</b><p>A 10% move changes year-one EBITDA by up to {fmtCompact(Math.max(Math.abs(topLever.up), Math.abs(topLever.down)))}.</p></article>
+          <article><span>Largest risk</span><b>{m.fundingGap > 0 ? "Liquidity before traction" : "Execution against volume"}</b><p>{m.fundingGap > 0 ? `Cash bottoms at ${fmtMoney(m.minCash)} in month ${m.minCashMonth}.` : `The model stays funded; demand still has to reach ${Math.round(m.targetUnits).toLocaleString()} monthly units.`}</p></article>
+          <article><span>Capital action</span><b>{fundingApproach}</b><p>{capitalAction}</p></article>
+        </div>
+      </section>
+
+      <section className="vp-panel">
+        <div className="vp-phead"><div><h3>Financing mix and capital timing</h3>
+          <p>The amount comes from the cash trough; the source follows the founder’s selected funding approach.</p></div></div>
+        <div className="vp-tblwrap"><table><tbody>
+          <tr><td>Founder capital already modeled</td><td className="vp-n">{fmtMoney(m.investment)}</td></tr>
+          <tr><td>{fundingApproach === "Seeking investors" ? "Equity raise target" : fundingApproach === "Seeking a loan" ? "Loan amount to test" : "Unfunded capital gap"}</td><td className={"vp-n" + (m.fundingGap > 0 ? " vp-negt" : "")}>{fmtMoney(m.fundingGap)}</td></tr>
+          <tr><td>Capital needed by</td><td className="vp-n">{m.firstNegativeMonth ? `Before month ${m.firstNegativeMonth}` : "No modeled shortfall"}</td></tr>
+          <tr><td>Cash low point</td><td className="vp-n">Month {m.minCashMonth} · {fmtMoney(m.minCash)}</td></tr>
+          <tr><td>Operating break-even</td><td className="vp-n">{m.beMonth ? `Month ${m.beMonth.m}` : "Not reached"}</td></tr>
+        </tbody></table></div>
+        {fundingApproach === "Seeking a loan" && <p className="vp-note">This is a gap-sized loan candidate, not approved debt capacity. Enter APR and term below to calculate payment and DSCR before choosing debt.</p>}
       </section>
 
       <Statements m={m} />

@@ -10,7 +10,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildModel, sensitivity } from "../app/model.ts";
+import { applyMarketLens, buildModel, sensitivity } from "../app/model.ts";
 
 const FOOD = {
   price: 18, variable: 6.8, fixed: 14800, targetUnits: 42000 / 18,
@@ -137,4 +137,19 @@ test("allocation drives the split rather than a constant", () => {
   near(heavyReserve.reserve, 37500);
   assert.ok(heavyReserve.runway > buildModel(FOOD).runway,
     "holding back more reserve must extend runway");
+});
+
+test("a rural market produces less revenue than a gateway market", () => {
+  const gateway = buildModel(applyMarketLens(FOOD, 92, 12));
+  const rural = buildModel(applyMarketLens(FOOD, 55, -10));
+  assert.ok(rural.y1Revenue < gateway.y1Revenue,
+    "market demand and pricing power must reach the revenue model");
+});
+
+test("founder commitment changes ramp speed without changing steady-state volume", () => {
+  const fullTime = buildModel({ ...FOOD, rampSpeed: 1 });
+  const partTime = buildModel({ ...FOOD, rampSpeed: 1.35 });
+  assert.ok(partTime.months[0].revenue < fullTime.months[0].revenue,
+    "a part-time launch must ramp more slowly");
+  near(partTime.targetUnits, fullTime.targetUnits, 0.001);
 });

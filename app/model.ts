@@ -27,6 +27,9 @@ export type ModelInputs = {
   targetUnits: number;
   investment: number;
   allocation: readonly number[]; // [build, brand, legal, tests, reserve] as percentages
+  /** Multiplier on the scenario ramp exponent. Values above 1 reach steady state
+   *  more slowly; values below 1 reach it faster. */
+  rampSpeed?: number;
   horizon?: number;
   scenario?: ScenarioKey;
   levers?: Partial<Levers>;
@@ -98,9 +101,10 @@ export function buildModel(input: ModelInputs) {
   let cumEbitda = 0, cumPreTax = 0;
 
   for (let i = 1; i <= horizon; i++) {
+    const speed = sc.speed * (input.rampSpeed ?? 1);
     const f = i <= 12
-      ? Math.pow(RAMP[i - 1], sc.speed)
-      : Math.pow(RAMP[11], sc.speed) * Math.pow(1 + POST_GROWTH, i - 12);
+      ? Math.pow(RAMP[i - 1], speed)
+      : Math.pow(RAMP[11], speed) * Math.pow(1 + POST_GROWTH, i - 12);
     const units = targetUnits * f;
     const revenue = units * price;
     const variable = units * varUnit;
@@ -152,6 +156,19 @@ export function buildModel(input: ModelInputs) {
     operatingLosses: Math.max(0, -burnMonths.reduce((a, x) => a + x.ocf, 0)),
     peakBurn: burnMonths.length ? Math.min(...burnMonths.map(x => x.ocf)) : 0,
     avgBurn: burnMonths.length ? burnMonths.reduce((a, x) => a + x.ocf, 0) / burnMonths.length : 0,
+  };
+}
+
+/** Applies market evidence before the financial engine runs. Demand changes the
+ * steady-state volume; local pricing power changes price. Both remain explicit
+ * planning indices supplied by the selected geography, never hidden constants. */
+export function applyMarketLens<T extends Pick<ModelInputs, "price" | "targetUnits">>(
+  input: T, demandIndex: number, priceLiftPct: number,
+): T {
+  return {
+    ...input,
+    price: input.price * (1 + priceLiftPct / 100),
+    targetUnits: input.targetUnits * (demandIndex / 100),
   };
 }
 
