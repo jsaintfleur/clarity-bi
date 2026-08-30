@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { buildModel, sensitivity, fmtMoney, fmtCompact, fmtPct,
   type ModelInputs, type ScenarioKey } from "./model";
 import { LineChart, AllocationBar } from "./charts";
+import { Statements, CustomerEconomics, DebtCapacity } from "./FinancialDetail";
 
 const S1 = "var(--vp-s1)", S2 = "var(--vp-s2)", S3 = "var(--vp-s3)";
 const CRIT = "var(--vp-crit)", MUTED = "var(--vp-muted)";
@@ -253,6 +254,10 @@ export default function FinancialModel({ base }: { base: Omit<ModelInputs, "scen
           measures either, so this model has no basis for a number — and a score with no input behind it reads as an
           assessment the product has not actually made.</p>
       </section>
+
+      <Statements m={m} />
+      <CustomerEconomics m={m} />
+      <DebtCapacity m={m} />
     </div>
   );
 }

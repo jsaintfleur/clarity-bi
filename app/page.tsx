@@ -65,7 +65,7 @@ export default function Home(){
   },[price,variable,fixed,preset,investment]);
   // The real financial model. calc above is retained only for the legacy tiles it
   // still feeds; every capital figure now comes from the cash schedule instead.
-  const finBase=useMemo(()=>({price,variable,fixed,target:preset.target,investment,
+  const finBase=useMemo(()=>({price,variable,fixed,targetUnits:preset.target/preset.price,investment,
     allocation:preset.allocation as readonly number[]}),[price,variable,fixed,preset,investment]);
   const fin=useMemo(()=>buildModel(finBase),[finBase]);
   const ramp=[.12,.20,.31,.44,.58,.72,.84,.93,1,1.05,1.1,1.15].map(x=>Math.round(preset.target*x));

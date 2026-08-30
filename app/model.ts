@@ -20,7 +20,11 @@ export type ModelInputs = {
   price: number;
   variable: number;
   fixed: number;
-  target: number;          // steady-state monthly revenue the ramp climbs toward
+  /** Steady-state monthly ORDERS the ramp climbs toward. Volume is the primitive,
+   *  not revenue: if revenue were fixed, raising the price would silently sell
+   *  fewer units for the same money, and "what if I charge more" — the question
+   *  founders actually ask — would return no change. */
+  targetUnits: number;
   investment: number;
   allocation: readonly number[]; // [build, brand, legal, tests, reserve] as percentages
   horizon?: number;
@@ -73,11 +77,7 @@ export function buildModel(input: ModelInputs) {
   const price = input.price * sc.price * lv.price;
   const varUnit = input.variable * sc.variable * lv.variable;
   const fixed = input.fixed * sc.fixed * lv.fixed;
-  // Volume is derived from the UNLEVERED price, so the price lever means "charge
-  // more for the same orders" rather than "hold revenue flat and sell fewer" —
-  // the first is the question a founder is actually asking.
-  const baseTargetRevenue = input.target * sc.volume * lv.volume;
-  const targetUnits = input.price > 0 ? baseTargetRevenue / input.price : 0;
+  const targetUnits = input.targetUnits * sc.volume * lv.volume;
   const targetRevenue = targetUnits * price;
 
   const contribution = price - varUnit;
